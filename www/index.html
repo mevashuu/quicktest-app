@@ -2649,7 +2649,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p class="text-[10px] text-center qt-muted font-semibold">App Version 1.0.0</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.3.0</p>
       </div>
     </aside>
   </div>
@@ -3298,6 +3298,11 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
+      const QT_APP_VERSION = '1.3.0';
+      try {
+        const _vl = document.getElementById('app-version-label');
+        if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
+      } catch (e) {}
 
       // ================= SUPABASE BACKEND INTEGRATION =================
       const SUPABASE_URL = 'https://idfvlxbvfkbutwjvtfam.supabase.co';
@@ -3320,11 +3325,11 @@ body.qt-support-lock {
         notifications: () => db.notifications || []
       };
       const QT_LIVE_APPLY = {
-        questions: (v) => { if (Array.isArray(v)) db.questions = v; },
-        exams: (v) => { if (Array.isArray(v)) { db.adminData = db.adminData || {}; db.adminData.exams = v; } },
-        banners: (v) => { if (Array.isArray(v)) { db.adminData = db.adminData || {}; db.adminData.banners = v; } },
-        home_sections: (v) => { if (Array.isArray(v)) { db.adminData = db.adminData || {}; db.adminData.homeSections = v; } },
-        general: (v) => { if (v && typeof v === 'object') { db.adminData = db.adminData || {}; db.adminData.general = v; } },
+        questions: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.questions = v; },
+        exams: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.exams = v; } },
+        banners: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.banners = v; } },
+        home_sections: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.homeSections = v; } },
+        general: (v) => { if (v && typeof v === 'object') { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.general = v; } },
         coupons: (v) => { if (Array.isArray(v)) db.coupons = v; },
         notifications: (v) => { if (Array.isArray(v)) db.notifications = v; }
       };
@@ -6894,7 +6899,55 @@ body.qt-support-lock {
             }
           };
           saveDb();
+        } else {
+          // Self-heal partial db.adminData objects so Admin Panel can never blank-screen
+          let _healed = false;
+          const _ad = db.adminData;
+          if (!Array.isArray(_ad.homeSections)) { _ad.homeSections = [
+            { id: 'hero', title: 'Hero Banner Carousel', visible: true },
+            { id: 'live', title: 'Live Test Series', visible: true },
+            { id: 'upcoming', title: 'Upcoming Test Series', visible: true },
+            { id: 'demo', title: 'Free Demo Section', visible: true },
+            { id: 'dashboard', title: 'Student Dashboard Summary', visible: true }
+          ]; _healed = true; }
+          if (!Array.isArray(_ad.banners)) { _ad.banners = [
+            { id: 'b1', title: '10th & 12th Test Live Now', sub: 'Explore Free Demo', active: true, cta: 'Explore Free Demo' },
+            { id: 'b2', title: 'Use Coupon Code SAVE50', sub: 'Extra Discount on Enroll', active: true, cta: 'Enroll Now' },
+            { id: 'b3', title: 'BPSC TRE 4.0 Upcoming', sub: 'PRT | TGT | PGT', active: true, cta: 'Explore Now' },
+            { id: 'b4', title: 'Railway NTPC & Group D', sub: 'Coming Soon Series', active: true, cta: 'Explore Railway' }
+          ]; _healed = true; }
+          if (!Array.isArray(_ad.exams)) { _ad.exams = DEFAULT_EXAM_ROSTER.map((e) => ({ ...e })); _healed = true; }
+          if (!Array.isArray(_ad.courses)) { _ad.courses = [
+            { id: 'c1', name: 'Bihar Board 10th Complete Pack', orig: 199, price: 99, validity: '6 Months', type: 'Paid', published: true },
+            { id: 'c2', name: 'CBSE Class 10 Board Booster', orig: 199, price: 99, validity: '6 Months', type: 'Paid', published: true }
+          ]; _healed = true; }
+          if (!Array.isArray(_ad.testSeries)) { _ad.testSeries = [
+            { id: 'ts1', name: 'Bihar Board 10th Live Series', sets: 10, qPerSet: 50, orig: 199, price: 99, demoQ: 20, status: 'Published' },
+            { id: 'ts2', name: 'Bihar Board 12th (Sci/Com/Arts)', sets: 10, qPerSet: 50, orig: 199, price: 99, demoQ: 20, status: 'Published' },
+            { id: 'ts3', name: 'CBSE Class 10 Live Series', sets: 10, qPerSet: 50, orig: 199, price: 99, demoQ: 20, status: 'Published' },
+            { id: 'ts4', name: 'BPSC TRE 4.0 Upcoming', sets: 10, qPerSet: 50, orig: 199, price: 199, demoQ: 20, status: 'Draft' }
+          ]; _healed = true; }
+          if (!Array.isArray(_ad.mockTests)) { _ad.mockTests = [
+            { id: 'm1', title: 'Bihar Board 10th Free Demo', duration: 20, marks: 20, neg: 0, qs: 20, status: 'Published' },
+            { id: 'm2', title: 'Bihar Board 10th Paid Set 1', duration: 60, marks: 50, neg: 0.25, qs: 50, status: 'Published' }
+          ]; _healed = true; }
+          if (!Array.isArray(_ad.schedules)) { _ad.schedules = []; _healed = true; }
+          if (!Array.isArray(_ad.materials)) { _ad.materials = []; _healed = true; }
+          if (!Array.isArray(_ad.students)) { _ad.students = []; _healed = true; }
+          if (!Array.isArray(_ad.enrollments)) { _ad.enrollments = []; _healed = true; }
+          if (!Array.isArray(_ad.faqs)) { _ad.faqs = []; _healed = true; }
+          if (!Array.isArray(_ad.tickets)) { _ad.tickets = []; _healed = true; }
+          if (!_ad.ai || typeof _ad.ai !== 'object') { _ad.ai = { enabled: true, welcome: 'Hi! QuickTest AI Support mein aapka swagat hai.', prompt: 'Help students in simple Hindi & English with exams and test usage.' }; _healed = true; }
+          if (!_ad.pages || typeof _ad.pages !== 'object') { _ad.pages = {}; _healed = true; }
+          if (!_ad.general || typeof _ad.general !== 'object') { _ad.general = { appName: 'QuickTest', tagline: 'Prepare. Practice. Perform.', supportEmail: 'support@quicktest.app', supportMobile: '', whatsapp: '', language: 'HI + EN', timezone: 'Asia/Kolkata', maintenance: false, regEnabled: true, notes: '' }; _healed = true; }
+          if (_healed) {
+            _qtSuppressCloudPush = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+            _qtSuppressCloudPush = false;
+          }
         }
+        if (!Array.isArray(db.payments)) db.payments = [];
+        if (!db.questions || typeof db.questions !== 'object' || Array.isArray(db.questions)) db.questions = { 'bseb-10': SAMPLE_GENERAL_20 };
         if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
       }
 
@@ -7019,7 +7072,7 @@ body.qt-support-lock {
         const ad = db.adminData;
         const pending = db.payments.filter((p) => ['PENDING','DETAILS_SUBMITTED'].includes(String(p.status || '').toUpperCase())).length;
         const approved = db.payments.filter((p) => ['APPROVED','PAID'].includes(String(p.status || '').toUpperCase())).length;
-        const totalQ = Object.values(db.questions).reduce((s, arr) => s + arr.length, 0);
+        const totalQ = Object.values(db.questions || {}).reduce((s, arr) => s + (Array.isArray(arr) ? arr.length : 0), 0);
         const activeExams = ad.exams.filter((e) => e.active).length;
         const lockedExams = ad.exams.length - activeExams;
         const allStudents = [
