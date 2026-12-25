@@ -2649,7 +2649,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.3.0</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.3.2</p>
       </div>
     </aside>
   </div>
@@ -2765,12 +2765,12 @@ body.qt-support-lock {
         <div>
           <label class="font-bold block mb-1">Payer Name (Name on UPI / Bank Account) *</label>
           <input id="pay-payer-name" type="text" autocomplete="off" placeholder="Example: Rahul Kumar (sender name)" class="qt-input w-full rounded-xl px-3 py-2" />
-          <p id="pay-payer-status" class="text-[11px] mt-1 font-bold qt-muted">Required: enter the exact name from which payment was sent.</p>
+          <p id="pay-payer-status" class="hidden text-[11px] mt-1 font-bold qt-muted"></p>
         </div>
         <div>
-          <label class="font-bold block mb-1">UTR / UPI Transaction Reference (Exactly 12 Digits) *</label>
-          <input id="pay-utr" type="text" inputmode="numeric" autocomplete="off" placeholder="Example: 432198765432" class="qt-input w-full rounded-xl px-3 py-2 font-mono tracking-wider" />
-          <p id="pay-utr-status" class="text-[11px] mt-1 font-bold qt-muted">Enter exactly 12 numeric digits (no spaces, letters, or symbols).</p>
+          <label class="font-bold block mb-1">UTR Number *</label>
+          <input id="pay-utr" type="text" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Enter your 12 digit UTR number" class="qt-input w-full rounded-xl px-3 py-2 font-mono tracking-wider" />
+          <p id="pay-utr-status" class="hidden text-[11px] mt-1 font-bold qt-muted"></p>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -3298,7 +3298,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.3.0';
+      const QT_APP_VERSION = '1.3.2';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -3322,7 +3322,8 @@ body.qt-support-lock {
         home_sections: () => (db.adminData && db.adminData.homeSections) || [],
         general: () => (db.adminData && db.adminData.general) || {},
         coupons: () => db.coupons || [],
-        notifications: () => db.notifications || []
+        notifications: () => db.notifications || [],
+        payment_settings: () => db.settings || {}
       };
       const QT_LIVE_APPLY = {
         questions: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.questions = v; },
@@ -3331,7 +3332,8 @@ body.qt-support-lock {
         home_sections: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.homeSections = v; } },
         general: (v) => { if (v && typeof v === 'object') { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.general = v; } },
         coupons: (v) => { if (Array.isArray(v)) db.coupons = v; },
-        notifications: (v) => { if (Array.isArray(v)) db.notifications = v; }
+        notifications: (v) => { if (Array.isArray(v)) db.notifications = v; },
+        payment_settings: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.settings = { ...(db.settings || {}), ...v }; }
       };
 
       const _qtCloudVersions = {};
@@ -9815,7 +9817,7 @@ body.qt-support-lock {
         const payerOk = payerVal.length >= 2;
         if (payerMsg) {
           if (!payerVal) {
-            payerMsg.textContent = 'Required: enter the exact name from which payment was sent.';
+            payerMsg.textContent = ''; payerMsg.classList.add('hidden');
             payerMsg.className = 'text-[11px] mt-1 font-bold qt-muted';
           } else if (!payerOk) {
             payerMsg.textContent = 'Enter a valid payer name (at least 2 characters).';
@@ -9830,24 +9832,21 @@ body.qt-support-lock {
         const paid = Number(amtEl ? amtEl.value : 0);
         let utrOk = false;
         if (!raw) {
-          msgEl.textContent = 'Enter exactly 12 numeric digits (no spaces, letters, or symbols).';
-          msgEl.className = 'text-[11px] mt-1 font-bold qt-muted';
+          msgEl.textContent = '';
+          msgEl.className = 'hidden text-[11px] mt-1 font-bold qt-muted';
         } else if (/[^0-9]/.test(raw)) {
-          msgEl.textContent = 'Invalid characters: only numeric digits (0–9) are allowed. No spaces, letters, or symbols.';
+          msgEl.textContent = 'Only numbers allowed.';
           msgEl.className = 'text-[11px] mt-1 font-bold text-rose-600';
-        } else if (raw.length < 12) {
-          msgEl.textContent = `Too short: entered ${raw.length}/12 digits. Exactly 12 digits required.`;
-          msgEl.className = 'text-[11px] mt-1 font-bold text-rose-600';
-        } else if (raw.length > 12) {
-          msgEl.textContent = `Too long: entered ${raw.length} digits. Exactly 12 digits required.`;
-          msgEl.className = 'text-[11px] mt-1 font-bold text-rose-600';
+        } else if (raw.length !== 12) {
+          msgEl.textContent = '';
+          msgEl.className = 'hidden text-[11px] mt-1 font-bold qt-muted';
         } else if (db.payments.some((p) => p.utr === raw && normalizePayStatus(p.status) !== 'REJECTED')) {
-          msgEl.textContent = 'Duplicate UTR: this 12-digit UTR has already been submitted for another order.';
+          msgEl.textContent = 'This UTR has already been submitted.';
           msgEl.className = 'text-[11px] mt-1 font-bold text-rose-600';
         } else {
           utrOk = true;
-          msgEl.textContent = '✓ Valid 12-digit UTR format (manual bank verification still required).';
-          msgEl.className = 'text-[11px] mt-1 font-bold text-emerald-600';
+          msgEl.textContent = '';
+          msgEl.className = 'hidden text-[11px] mt-1 font-bold qt-muted';
         }
         const ok = payerOk && utrOk && Boolean(dtEl && dtEl.value) && expected > 0 && Math.abs(paid - expected) < 0.01;
         btn.disabled = !ok;
