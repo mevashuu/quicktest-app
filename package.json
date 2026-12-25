@@ -1,0 +1,16 @@
+{
+  "name": "quicktest-app",
+  "version": "1.0.0",
+  "description": "QuickTest \u2014 Bilingual CBT Mock Test Android App",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

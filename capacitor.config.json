@@ -1,0 +1,13 @@
+{
+  "appId": "in.quicktest.app",
+  "appName": "QuickTest",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#fffdf5"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
