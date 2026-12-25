@@ -1,0 +1,125 @@
+name: Build QuickTest Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project
+        run: npx cap add android && npx cap sync android
+
+      - name: Apply QuickTest official launcher icons
+        run: |
+          cp -r assets/android-res/mipmap-* android/app/src/main/res/
+          cat > android/app/src/main/res/values/ic_launcher_background.xml << 'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FFFDF5</color>
+          </resources>
+          XML
+
+      - name: Configure AndroidManifest (adjustResize + HTTPS) & light theme
+        run: |
+          python3 - << 'PY'
+          import re
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          if "android.permission.INTERNET" not in xml:
+              xml = xml.replace("<application", '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application', 1)
+
+          if "windowSoftInputMode" in xml:
+              xml = re.sub(r'android:windowSoftInputMode="[^"]*"', 'android:windowSoftInputMode="adjustResize"', xml)
+          else:
+              xml = xml.replace('android:launchMode="singleTask"', 'android:launchMode="singleTask"\n            android:windowSoftInputMode="adjustResize"', 1)
+
+          if 'android:usesCleartextTraffic' in xml:
+              xml = re.sub(r'android:usesCleartextTraffic="[^"]*"', 'android:usesCleartextTraffic="false"', xml)
+          else:
+              xml = xml.replace("<application", '<application\n        android:usesCleartextTraffic="false"', 1)
+
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          print("Patched AndroidManifest.xml successfully.")
+          PY
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Sign release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED_APK="QuickTest.apk"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            KS_PASS="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            K_PASS="$KEY_PASSWORD"
+          else
+            echo "No keystore secrets found; generating temporary signing key for installable APK."
+            KS_PASS="quicktest123"
+            ALIAS="quicktest"
+            K_PASS="quicktest123"
+            keytool -genkeypair -v -keystore release.keystore -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KS_PASS" -keypass "$K_PASS" \
+              -dname "CN=QuickTest, OU=App, O=QuickTest, L=Ara, ST=Bihar, C=IN"
+          fi
+
+          "$ZIPALIGN" -v -p 4 "$UNSIGNED_APK" aligned.apk
+          "$APKSIGNER" sign --ks release.keystore --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$KS_PASS" --key-pass "pass:$K_PASS" \
+            --out "$SIGNED_APK" aligned.apk
+          "$APKSIGNER" verify "$SIGNED_APK"
+          ls -lh "$SIGNED_APK"
+
+      - name: Upload QuickTest.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuickTest-APK
+          path: QuickTest.apk
+
+      - name: Attach QuickTest.apk to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: QuickTest.apk
