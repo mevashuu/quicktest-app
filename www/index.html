@@ -2649,7 +2649,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.3.2</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.4.0</p>
       </div>
     </aside>
   </div>
@@ -3129,8 +3129,13 @@ body.qt-support-lock {
       let _qtSuppressCloudPush = false;
       function saveDb() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
-        if (!_qtSuppressCloudPush && typeof ui !== 'undefined' && ui.adminAuthed && ui.portal === 'admin' && typeof window.qtScheduleLivePush === 'function') {
-          window.qtScheduleLivePush();
+        if (!_qtSuppressCloudPush && typeof ui !== 'undefined') {
+          if (ui.adminAuthed && ui.portal === 'admin' && typeof window.qtScheduleLivePush === 'function') {
+            window.qtScheduleLivePush();
+          }
+          if ((ui.studentAuthed || ui.adminAuthed) && typeof window.qtScheduleUserStatePush === 'function') {
+            window.qtScheduleUserStatePush();
+          }
         }
       }
 
@@ -3298,7 +3303,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.3.2';
+      const QT_APP_VERSION = '1.4.0';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -3323,7 +3328,17 @@ body.qt-support-lock {
         general: () => (db.adminData && db.adminData.general) || {},
         coupons: () => db.coupons || [],
         notifications: () => db.notifications || [],
-        payment_settings: () => db.settings || {}
+        payment_settings: () => db.settings || {},
+        admin_courses: () => (db.adminData && db.adminData.courses) || [],
+        admin_test_series: () => (db.adminData && db.adminData.testSeries) || [],
+        admin_mock_tests: () => (db.adminData && db.adminData.mockTests) || [],
+        admin_schedules: () => (db.adminData && db.adminData.schedules) || [],
+        admin_materials: () => (db.adminData && db.adminData.materials) || [],
+        admin_faqs: () => (db.adminData && db.adminData.faqs) || [],
+        admin_pages: () => (db.adminData && db.adminData.pages) || {},
+        admin_ai: () => (db.adminData && db.adminData.ai) || {},
+        admin_ai_config: () => (db.adminData && db.adminData.aiConfig) || {},
+        owner_profile: () => (db.adminData && db.adminData.ownerProfile) || {}
       };
       const QT_LIVE_APPLY = {
         questions: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.questions = v; },
@@ -3333,7 +3348,17 @@ body.qt-support-lock {
         general: (v) => { if (v && typeof v === 'object') { if (typeof ensureAdminData === 'function') ensureAdminData(); else db.adminData = db.adminData || {}; db.adminData.general = v; } },
         coupons: (v) => { if (Array.isArray(v)) db.coupons = v; },
         notifications: (v) => { if (Array.isArray(v)) db.notifications = v; },
-        payment_settings: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.settings = { ...(db.settings || {}), ...v }; }
+        payment_settings: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) db.settings = { ...(db.settings || {}), ...v }; },
+        admin_courses: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.courses = v; } },
+        admin_test_series: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.testSeries = v; } },
+        admin_mock_tests: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.mockTests = v; } },
+        admin_schedules: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.schedules = v; } },
+        admin_materials: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.materials = v; } },
+        admin_faqs: (v) => { if (Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.faqs = v; } },
+        admin_pages: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.pages = v; } },
+        admin_ai: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.ai = v; } },
+        admin_ai_config: (v) => { if (v && typeof v === 'object' && !Array.isArray(v)) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.aiConfig = v; } },
+        owner_profile: (v) => { if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length) { if (typeof ensureAdminData === 'function') ensureAdminData(); db.adminData.ownerProfile = { ...(db.adminData.ownerProfile || {}), ...v }; } }
       };
 
       const _qtCloudVersions = {};
@@ -3421,10 +3446,103 @@ body.qt-support-lock {
       window.qtForcePushLiveContent = () => qtPushLiveContent(true);
       window.qtRefreshLiveContent = () => qtPullLiveContent(true);
 
+      let _qtUserPushTimer = null;
+      let _qtUserPullInFlight = false;
+      let _qtUserLastUpdated = null;
+
+      async function qtPullUserState(allowRender = true) {
+        if (!sb || DEV_BYPASS_LOGIN || _qtUserPullInFlight) return false;
+        _qtUserPullInFlight = true;
+        try {
+          const { data: sessData } = await sb.auth.getSession();
+          const uid = sessData && sessData.session && sessData.session.user && sessData.session.user.id;
+          if (!uid) return false;
+
+          const { data, error } = await sb
+            .from('user_app_state')
+            .select('state, updated_at')
+            .eq('user_id', uid)
+            .maybeSingle();
+          if (error || !data || !data.state) return false;
+          if (data.updated_at && _qtUserLastUpdated === data.updated_at) return false;
+
+          const st = data.state;
+          let changed = false;
+          if (st.profile && typeof st.profile === 'object') {
+            db.profile = { ...(db.profile || {}), ...st.profile };
+            changed = true;
+          }
+          if (Array.isArray(st.attempts) && st.attempts.length >= (Array.isArray(db.attempts) ? db.attempts.length : 0)) {
+            db.attempts = st.attempts;
+            changed = true;
+          }
+          if (st.ownerProfile && typeof st.ownerProfile === 'object' && Object.keys(st.ownerProfile).length) {
+            if (typeof ensureAdminData === 'function') ensureAdminData();
+            db.adminData.ownerProfile = { ...(db.adminData.ownerProfile || {}), ...st.ownerProfile };
+            changed = true;
+          }
+          if (data.updated_at) _qtUserLastUpdated = data.updated_at;
+
+          if (changed) {
+            _qtSuppressCloudPush = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+            _qtSuppressCloudPush = false;
+            try { syncChrome(); } catch (e) {}
+            if (allowRender && typeof ui !== 'undefined') {
+              const busyEditing = ui.view === 'cbt' || ui.portal === 'auth' || (ui.view === 'profile' && ui.studentProfileEdit);
+              if (!busyEditing) {
+                try {
+                  if (ui.portal === 'student' && typeof renderStudent === 'function') renderStudent();
+                  else if (ui.portal === 'admin' && typeof renderAdmin === 'function') renderAdmin();
+                } catch (e) {}
+              }
+            }
+          }
+          return changed;
+        } catch (e) {
+          return false;
+        } finally {
+          _qtUserPullInFlight = false;
+        }
+      }
+
+      async function qtPushUserState() {
+        if (!sb || DEV_BYPASS_LOGIN) return false;
+        try {
+          const { data: sessData } = await sb.auth.getSession();
+          const uid = sessData && sessData.session && sessData.session.user && sessData.session.user.id;
+          if (!uid) return false;
+
+          const state = {
+            profile: db.profile || {},
+            attempts: Array.isArray(db.attempts) ? db.attempts.slice(0, 200) : [],
+            ownerProfile: (db.adminData && db.adminData.ownerProfile) ? db.adminData.ownerProfile : {}
+          };
+
+          const { data, error } = await sb
+            .from('user_app_state')
+            .upsert({ user_id: uid, state }, { onConflict: 'user_id' })
+            .select('updated_at')
+            .single();
+          if (!error && data && data.updated_at) _qtUserLastUpdated = data.updated_at;
+          return !error;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      window.qtScheduleUserStatePush = function () {
+        if (!sb || DEV_BYPASS_LOGIN) return;
+        clearTimeout(_qtUserPushTimer);
+        _qtUserPushTimer = setTimeout(() => { qtPushUserState(); }, 1200);
+      };
+      window.qtPullUserState = () => qtPullUserState(true);
+
       function qtStartLiveSync() {
         if (!sb || DEV_BYPASS_LOGIN || _qtRealtimeStarted) return;
         _qtRealtimeStarted = true;
         qtPullLiveContent(true);
+        qtPullUserState(true);
         try {
           sb.channel('qt-live-content-watch')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'app_live_content' }, () => {
@@ -3433,7 +3551,7 @@ body.qt-support-lock {
             .subscribe();
         } catch (e) {}
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') qtPullLiveContent(true);
+          if (document.visibilityState === 'visible') { qtPullLiveContent(true); qtPullUserState(true); }
         });
       }
       // ===========================================================================
