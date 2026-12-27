@@ -203,8 +203,8 @@
 
     .bnav-dock {
       background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      backdrop-filter: blur(10px) saturate(180%);
+      -webkit-backdrop-filter: blur(10px) saturate(180%);
       border: 1px solid rgba(255, 255, 255, 0.85);
       box-shadow: 0 12px 34px rgba(17, 24, 39, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
@@ -436,8 +436,8 @@
     .qt-auth-card {
       animation: qtAuthEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
       background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(251, 191, 36, 0.28);
       box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.16), 0 8px 24px -10px rgba(245, 158, 11, 0.18);
     }
@@ -940,6 +940,21 @@
       will-change: transform, opacity;
     }
   
+    /* === QuickTest v1.6.0 Silky 60fps + Bulletproof Keyboard Nav === */
+    #bottom-nav {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+      transform: translate3d(0, 0, 0);
+      will-change: transform, opacity;
+    }
+    #bottom-nav.qt-kb-hide {
+      transform: translate3d(0, 140%, 0) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .qt-card, .vx-card, button {
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
     /* === QuickTest v1.5.5 Zero-Lag Smoothness === */
     html, body {
       -webkit-overflow-scrolling: touch;
@@ -2522,8 +2537,8 @@ body.qt-support-lock {
   min-height: 62px;
   padding-top: max(10px, env(safe-area-inset-top));
   background: rgba(255, 252, 245, 0.56);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
   border-bottom: 1px solid rgba(251, 191, 36, 0.20);
   box-shadow: 0 4px 20px -12px rgba(15, 23, 42, 0.10);
 }
@@ -2552,8 +2567,8 @@ body.qt-support-lock {
   z-index: 25;
   padding: 6px 12px max(8px, env(safe-area-inset-bottom));
   background: rgba(255, 252, 245, 0.68);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(8px) saturate(170%);
+  -webkit-backdrop-filter: blur(8px) saturate(170%);
   border-top: 1px solid rgba(251, 191, 36, 0.16);
 }
 
@@ -2682,8 +2697,8 @@ body.qt-support-lock {
       border-radius: 26px;
       padding: 10px;
       background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 1px solid rgba(251, 191, 36, 0.4);
       box-shadow: 0 20px 44px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       display: flex;
@@ -2878,7 +2893,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.5.9</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.1</p>
       </div>
     </aside>
   </div>
@@ -3356,7 +3371,72 @@ body.qt-support-lock {
       let toastTimer = null;
 
       let _qtSuppressCloudPush = false;
+      const ENT_BACKUP_KEY = 'qt_saved_entitlements_v1';
+      function saveEntitlementsBackup() {
+        try {
+          const payload = {
+            unlockedPkgs: Array.isArray(db.unlockedPkgs) ? db.unlockedPkgs : [],
+            pkgExpiry: (db.pkgExpiry && typeof db.pkgExpiry === 'object') ? db.pkgExpiry : {},
+            payments: Array.isArray(db.payments) ? db.payments.slice(0, 300) : []
+          };
+          localStorage.setItem(ENT_BACKUP_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+      function restoreEntitlementsBackup() {
+        try {
+          const raw = localStorage.getItem(ENT_BACKUP_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || typeof saved !== 'object') return;
+          if (!Array.isArray(db.unlockedPkgs)) db.unlockedPkgs = [];
+          if (!db.pkgExpiry || typeof db.pkgExpiry !== 'object') db.pkgExpiry = {};
+          if (!Array.isArray(db.payments)) db.payments = [];
+          if (Array.isArray(saved.unlockedPkgs)) {
+            saved.unlockedPkgs.forEach((lid) => {
+              if (lid && !db.unlockedPkgs.includes(lid)) db.unlockedPkgs.push(lid);
+            });
+          }
+          if (saved.pkgExpiry && typeof saved.pkgExpiry === 'object') {
+            db.pkgExpiry = { ...saved.pkgExpiry, ...db.pkgExpiry };
+          }
+          if (Array.isArray(saved.payments)) {
+            saved.payments.forEach((sp) => {
+              if (!sp || !sp.id) return;
+              const idx = db.payments.findIndex((p) => p.id === sp.id);
+              if (idx === -1) db.payments.push(sp);
+              else if (['APPROVED','PAID'].includes(String(sp.status || '').toUpperCase()) && !['APPROVED','PAID'].includes(String(db.payments[idx].status || '').toUpperCase())) {
+                db.payments[idx] = { ...db.payments[idx], ...sp };
+              }
+            });
+          }
+        } catch (e) {}
+      }
+      const PROFILE_BACKUP_KEY = 'qt_saved_profile_v1';
+      function saveProfileBackup() {
+        try {
+          if (db && db.profile && typeof db.profile === 'object') {
+            localStorage.setItem(PROFILE_BACKUP_KEY, JSON.stringify(db.profile));
+          }
+        } catch (e) {}
+      }
+      function restoreProfileBackup() {
+        try {
+          const raw = localStorage.getItem(PROFILE_BACKUP_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (!saved || typeof saved !== 'object') return;
+          if (!db.profile || typeof db.profile !== 'object') db.profile = {};
+          Object.keys(saved).forEach((k) => {
+            const v = saved[k];
+            if (v !== undefined && v !== null && v !== '') {
+              db.profile[k] = v;
+            }
+          });
+        } catch (e) {}
+      }
       function saveDb() {
+        saveProfileBackup();
+        saveEntitlementsBackup();
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
         if (!_qtSuppressCloudPush && typeof ui !== 'undefined') {
           if (ui.adminAuthed && ui.portal === 'admin' && typeof window.qtScheduleLivePush === 'function') {
@@ -3394,10 +3474,24 @@ body.qt-support-lock {
         return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
+      function qtIsLevelValid(levelId) {
+        if (!Array.isArray(db.unlockedPkgs) || !db.unlockedPkgs.includes(levelId)) return false;
+        const exp = db.pkgExpiry && db.pkgExpiry[levelId];
+        if (!exp) return true;
+        const expMs = new Date(exp).getTime();
+        if (isNaN(expMs)) return true;
+        return expMs > Date.now();
+      }
       function pkgStatus(levelId) {
-        if (db.unlockedPkgs.includes(levelId)) return 'Approved';
-        if (db.payments.some((p) => p.levelId === levelId && ['PENDING','DETAILS_SUBMITTED'].includes(String(p.status || '').toUpperCase()))) return 'Pending';
-        if (db.payments.some((p) => p.levelId === levelId && ['REJECTED','PAYMENT_REJECTED'].includes(String(p.status || '').toUpperCase()))) return 'Rejected';
+        if (qtIsLevelValid(levelId)) return 'Approved';
+        // Also recognize APPROVED status in db.payments directly (survives any state mismatch!)
+        if (Array.isArray(db.payments) && db.payments.some((p) => p.levelId === levelId && ['APPROVED','PAID'].includes(String(p.status || '').toUpperCase()))) {
+          if (!Array.isArray(db.unlockedPkgs)) db.unlockedPkgs = [];
+          if (!db.unlockedPkgs.includes(levelId)) db.unlockedPkgs.push(levelId);
+          return 'Approved';
+        }
+        if (Array.isArray(db.payments) && db.payments.some((p) => p.levelId === levelId && ['PENDING','DETAILS_SUBMITTED'].includes(String(p.status || '').toUpperCase()))) return 'Pending';
+        if (Array.isArray(db.payments) && db.payments.some((p) => p.levelId === levelId && ['REJECTED','PAYMENT_REJECTED'].includes(String(p.status || '').toUpperCase()))) return 'Rejected';
         return 'Locked';
       }
 
@@ -3418,6 +3512,8 @@ body.qt-support-lock {
 
       function ensureProfileAndNotifs() {
         if (!db.profile) db.profile = { ...DEFAULT_PROFILE };
+        if (typeof restoreProfileBackup === 'function') restoreProfileBackup();
+        if (typeof restoreEntitlementsBackup === 'function') restoreEntitlementsBackup();
         if (!Array.isArray(db.notifications)) db.notifications = [...DEFAULT_NOTIFICATIONS];
       }
 
@@ -3533,7 +3629,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.5.9';
+      const QT_APP_VERSION = '1.6.1';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -3688,6 +3784,133 @@ body.qt-support-lock {
       let _qtUserPullInFlight = false;
       let _qtUserLastUpdated = null;
 
+      let _qtEntPullInFlight = false;
+      async function qtSyncEntitlementsFromCloud(allowRender = false) {
+        if (!sb || DEV_BYPASS_LOGIN || _qtEntPullInFlight) return false;
+        _qtEntPullInFlight = true;
+        try {
+          const { data: sessData } = await sb.auth.getSession();
+          const uid = sessData && sessData.session && sessData.session.user && sessData.session.user.id;
+          if (!uid) return false;
+
+          let changed = false;
+          if (!Array.isArray(db.unlockedPkgs)) db.unlockedPkgs = [];
+          if (!db.pkgExpiry || typeof db.pkgExpiry !== 'object') db.pkgExpiry = {};
+          if (!Array.isArray(db.payments)) db.payments = [];
+
+          // 1. Pull real permanent entitlements from public.user_entitlements
+          try {
+            let eq = sb.from('user_entitlements').select('level_id, order_id, access_status, activated_at, expires_at');
+            if (!(typeof ui !== 'undefined' && ui.adminAuthed)) {
+              eq = eq.eq('auth_user_id', uid);
+            }
+            const { data: ents, error: entErr } = await eq;
+            if (!entErr && Array.isArray(ents)) {
+              const nowMs = Date.now();
+              ents.forEach((e) => {
+                if (!e || !e.level_id) return;
+                const active = String(e.access_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+                const expMs = e.expires_at ? new Date(e.expires_at).getTime() : 0;
+                const valid = active && (!expMs || isNaN(expMs) || expMs > nowMs);
+                if (e.expires_at && db.pkgExpiry[e.level_id] !== e.expires_at) {
+                  db.pkgExpiry[e.level_id] = e.expires_at;
+                  changed = true;
+                }
+                if (valid && !db.unlockedPkgs.includes(e.level_id)) {
+                  db.unlockedPkgs.push(e.level_id);
+                  changed = true;
+                } else if (!valid && String(e.access_status || '').toUpperCase() === 'REVOKED' && db.unlockedPkgs.includes(e.level_id)) {
+                  db.unlockedPkgs = db.unlockedPkgs.filter((x) => x !== e.level_id);
+                  changed = true;
+                }
+              });
+            }
+          } catch (_) {}
+
+          // 2. Pull real orders & payment_requests (student sees own; admin sees ALL!)
+          try {
+            let oq = sb.from('orders').select('order_id, level_id, product_title, amount, status, created_at, student_id, student_name').order('created_at', { ascending: false }).limit(250);
+            if (!(typeof ui !== 'undefined' && ui.adminAuthed)) {
+              oq = oq.eq('auth_user_id', uid);
+            }
+            const { data: ords, error: ordErr } = await oq;
+            if (!ordErr && Array.isArray(ords)) {
+              ords.forEach((o) => {
+                if (!o || !o.order_id) return;
+                const stUp = String(o.status || 'PENDING').toUpperCase();
+                const mapped = {
+                  id: o.order_id,
+                  orderId: o.order_id,
+                  levelId: o.level_id || '',
+                  title: o.product_title || o.level_id || 'QuickTest Package',
+                  amount: Number(o.amount || 0),
+                  status: stUp,
+                  studentId: o.student_id || '',
+                  studentName: o.student_name || 'Student',
+                  createdAt: o.created_at || ''
+                };
+                const idx = db.payments.findIndex((p) => p.id === o.order_id || p.orderId === o.order_id);
+                if (idx === -1) {
+                  db.payments.push(mapped);
+                  changed = true;
+                } else if (['APPROVED','PAID'].includes(stUp) && !['APPROVED','PAID'].includes(String(db.payments[idx].status || '').toUpperCase())) {
+                  db.payments[idx] = { ...db.payments[idx], ...mapped };
+                  changed = true;
+                }
+                if (['APPROVED','PAID'].includes(stUp) && o.level_id && !db.unlockedPkgs.includes(o.level_id)) {
+                  db.unlockedPkgs.push(o.level_id);
+                  changed = true;
+                }
+              });
+            }
+          } catch (_) {}
+
+          try {
+            let rq = sb.from('payment_requests').select('order_id, utr, submitted_amount, status, submitted_at, student_id').order('submitted_at', { ascending: false }).limit(250);
+            if (!(typeof ui !== 'undefined' && ui.adminAuthed)) {
+              rq = rq.eq('auth_user_id', uid);
+            }
+            const { data: reqs, error: reqErr } = await rq;
+            if (!reqErr && Array.isArray(reqs)) {
+              reqs.forEach((r) => {
+                if (!r || !r.order_id) return;
+                const stUp = String(r.status || 'PENDING').toUpperCase();
+                const idx = db.payments.findIndex((p) => p.id === r.order_id || p.orderId === r.order_id);
+                if (idx !== -1) {
+                  const cur = db.payments[idx];
+                  if (r.utr && !cur.utr) { cur.utr = r.utr; changed = true; }
+                  if (['APPROVED','PAID'].includes(stUp) && !['APPROVED','PAID'].includes(String(cur.status || '').toUpperCase())) {
+                    cur.status = 'APPROVED';
+                    if (cur.levelId && !db.unlockedPkgs.includes(cur.levelId)) db.unlockedPkgs.push(cur.levelId);
+                    changed = true;
+                  }
+                }
+              });
+            }
+          } catch (_) {}
+
+          if (changed) {
+            saveEntitlementsBackup();
+            _qtSuppressCloudPush = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+            _qtSuppressCloudPush = false;
+            try { syncChrome(); } catch (e) {}
+            if (allowRender && typeof ui !== 'undefined' && !window._qtSplashActive) {
+              try {
+                if (ui.portal === 'student' && ['tests','packages','purchases','dashboard'].includes(ui.view) && typeof renderStudent === 'function') renderStudent();
+                else if (ui.portal === 'admin' && ['payments','revenue','dashboard','orders'].includes(ui.adminView) && typeof renderAdmin === 'function') renderAdmin();
+              } catch (e) {}
+            }
+          }
+          return changed;
+        } catch (e) {
+          return false;
+        } finally {
+          _qtEntPullInFlight = false;
+        }
+      }
+      window.qtSyncEntitlementsFromCloud = qtSyncEntitlementsFromCloud;
+
       async function qtPullUserState(allowRender = true) {
         if (!sb || DEV_BYPASS_LOGIN || _qtUserPullInFlight) return false;
         _qtUserPullInFlight = true;
@@ -3707,13 +3930,55 @@ body.qt-support-lock {
           const st = data.state;
           let changed = false;
           if (st.profile && typeof st.profile === 'object') {
-            db.profile = { ...(db.profile || {}), ...st.profile };
-            changed = true;
+            const merged = { ...(db.profile || {}) };
+            let profChanged = false;
+            Object.keys(st.profile).forEach((k) => {
+              const incoming = st.profile[k];
+              const existing = merged[k];
+              // Only overwrite if incoming is meaningful (never wipe filled local values with empty string!)
+              if (incoming !== undefined && incoming !== null && incoming !== '') {
+                if (existing !== incoming && !(k === 'photo' && existing && String(existing).length > 40 && !String(incoming).startsWith('data:image'))) {
+                  merged[k] = incoming;
+                  profChanged = true;
+                }
+              }
+            });
+            if (profChanged) {
+              db.profile = merged;
+              if (typeof saveProfileBackup === 'function') saveProfileBackup();
+              changed = true;
+            }
           }
           if (Array.isArray(st.attempts) && st.attempts.length >= (Array.isArray(db.attempts) ? db.attempts.length : 0)) {
             db.attempts = st.attempts;
             changed = true;
           }
+          if (Array.isArray(st.unlockedPkgs)) {
+            if (!Array.isArray(db.unlockedPkgs)) db.unlockedPkgs = [];
+            st.unlockedPkgs.forEach((lid) => {
+              if (lid && !db.unlockedPkgs.includes(lid)) { db.unlockedPkgs.push(lid); changed = true; }
+            });
+          }
+          if (st.pkgExpiry && typeof st.pkgExpiry === 'object') {
+            if (!db.pkgExpiry || typeof db.pkgExpiry !== 'object') db.pkgExpiry = {};
+            Object.keys(st.pkgExpiry).forEach((k) => {
+              if (st.pkgExpiry[k] && db.pkgExpiry[k] !== st.pkgExpiry[k]) {
+                db.pkgExpiry[k] = st.pkgExpiry[k]; changed = true;
+              }
+            });
+          }
+          if (Array.isArray(st.payments) && st.payments.length) {
+            if (!Array.isArray(db.payments)) db.payments = [];
+            st.payments.forEach((sp) => {
+              if (!sp || !sp.id) return;
+              const idx = db.payments.findIndex((p) => p.id === sp.id);
+              if (idx === -1) { db.payments.push(sp); changed = true; }
+              else if (['APPROVED','PAID'].includes(String(sp.status || '').toUpperCase()) && !['APPROVED','PAID'].includes(String(db.payments[idx].status || '').toUpperCase())) {
+                db.payments[idx] = { ...db.payments[idx], ...sp }; changed = true;
+              }
+            });
+          }
+          if (changed && typeof saveEntitlementsBackup === 'function') saveEntitlementsBackup();
           if (st.ownerProfile && typeof st.ownerProfile === 'object' && Object.keys(st.ownerProfile).length) {
             if (typeof ensureAdminData === 'function') ensureAdminData();
             db.adminData.ownerProfile = { ...(db.adminData.ownerProfile || {}), ...st.ownerProfile };
@@ -3762,6 +4027,9 @@ body.qt-support-lock {
           const state = {
             profile: db.profile || {},
             attempts: Array.isArray(db.attempts) ? db.attempts.slice(0, 200) : [],
+            unlockedPkgs: Array.isArray(db.unlockedPkgs) ? db.unlockedPkgs : [],
+            pkgExpiry: (db.pkgExpiry && typeof db.pkgExpiry === 'object') ? db.pkgExpiry : {},
+            payments: Array.isArray(db.payments) ? db.payments.slice(0, 300) : [],
             ownerProfile: (db.adminData && db.adminData.ownerProfile) ? db.adminData.ownerProfile : {}
           };
 
@@ -3789,6 +4057,8 @@ body.qt-support-lock {
         _qtRealtimeStarted = true;
         qtPullLiveContent(false);
         qtPullUserState(false);
+          qtSyncEntitlementsFromCloud(true);
+        qtSyncEntitlementsFromCloud(false);
         try {
           sb.channel('qt-live-content-watch')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'app_live_content' }, () => {
@@ -3989,11 +4259,26 @@ body.qt-support-lock {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
         });
-        const show = (ui.portal === 'student') && MAIN_NAV_VIEWS.includes(ui.view) && !_qtInputFocused && !profEditOpen && !modalOpen;
+        const show = (ui.portal === 'student') && MAIN_NAV_VIEWS.includes(ui.view) && !profEditOpen && !modalOpen;
         nav.classList.toggle('hidden', !show);
+        nav.classList.toggle('qt-kb-hide', Boolean(_qtInputFocused || window._qtKbOpen));
       }
       if (!window._qtNavKbBound) {
         window._qtNavKbBound = true;
+        if (!window._qtVvBound && window.visualViewport) {
+          window._qtVvBound = true;
+          let _baseH = Math.max(window.innerHeight, window.visualViewport.height);
+          const _onVvResize = () => {
+            const h = window.visualViewport.height;
+            if (h > _baseH) _baseH = h;
+            const kbLikelyOpen = (_baseH - h) > 120;
+            if (window._qtKbOpen !== kbLikelyOpen) {
+              window._qtKbOpen = kbLikelyOpen;
+              syncBottomNav();
+            }
+          };
+          window.visualViewport.addEventListener('resize', _onVvResize, { passive: true });
+        }
         if (!window._qtSearchScrollBlurBound) {
           window._qtSearchScrollBlurBound = true;
           let _sbStartY = 0;
@@ -4016,7 +4301,7 @@ body.qt-support-lock {
         document.addEventListener('focusin', (e) => {
           const t = e.target;
           if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
-            if (t.type === 'checkbox' || t.type === 'radio' || t.type === 'file' || t.id === 'home-search-input') return;
+            if (t.type === 'checkbox' || t.type === 'radio' || t.type === 'file') return;
             clearTimeout(_blurT);
             _qtInputFocused = true;
             syncBottomNav();
@@ -4026,7 +4311,7 @@ body.qt-support-lock {
           clearTimeout(_blurT);
           _blurT = setTimeout(() => {
             const ae = document.activeElement;
-            const stillTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable) && ae.type !== 'checkbox' && ae.type !== 'radio' && ae.type !== 'file' && ae.id !== 'home-search-input';
+            const stillTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable) && ae.type !== 'checkbox' && ae.type !== 'radio' && ae.type !== 'file';
             _qtInputFocused = Boolean(stillTyping);
             syncBottomNav();
           }, 120);
@@ -6566,7 +6851,9 @@ body.qt-support-lock {
           db.profile.dob = document.getElementById('prof-dob').value;
           db.profile.chosenClass = document.getElementById('prof-class').value;
           db.profile.bio = document.getElementById('prof-bio').value.trim();
+          saveProfileBackup();
           saveDb();
+          if (typeof qtPushUserState === 'function') { try { qtPushUserState(); } catch (e) {} }
           syncChrome();
           ui.studentProfileEdit = false;
           renderProfile(root);
@@ -11124,8 +11411,10 @@ body.qt-support-lock {
       if (admSwitchBtn) {
         admSwitchBtn.addEventListener('click', () => {
           setMenuOpen(false);
+          if (typeof restoreProfileBackup === 'function') restoreProfileBackup();
           setPortal('student');
           goStudent('home');
+          if (typeof qtSyncEntitlementsFromCloud === 'function') qtSyncEntitlementsFromCloud(false);
         });
       }
       const backAdmBtn = document.getElementById('btn-student-back-admin');
