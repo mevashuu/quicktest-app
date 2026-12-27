@@ -926,20 +926,16 @@
       }
     }
     .qt-home-pop {
-      opacity: 0;
+      opacity: 1;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transform: translate3d(0, 0, 0);
-      animation: qtHomePopIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
+      animation: qtHomePopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     .qt-home-pop-locked {
-      opacity: 0;
+      opacity: 0.85;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      transform: translate3d(0, 0, 0);
-      animation: qtHomePopInLocked 0.50s cubic-bezier(0.22, 1, 0.36, 1) both;
-      will-change: transform, opacity;
+      animation: qtHomePopInLocked 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
   
     /* === QuickTest v1.6.0 Silky 60fps + Bulletproof Keyboard Nav === */
@@ -2432,7 +2428,7 @@
   to   { opacity: 1; transform: none; }
 }
 .qt-page-fade-in {
-  animation: qtGlobalPageFade 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
+  animation: qtGlobalPageFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
 }
 
 /* ===== HIDE SCROLLBARS COMPLETELY WHEN IN SUPPORT VIEW (ZERO UGLY SIDE BAR!) ===== */
@@ -2652,10 +2648,10 @@ body.qt-support-lock {
       pointer-events: none;
     }
     .splash-water { position: absolute; inset: -18%; pointer-events: none; overflow: hidden; z-index: 0; }
-    .water-blob { position: absolute; border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%; filter: blur(68px); will-change: transform; }
-    .water-blob.b1 { width: 440px; height: 380px; top: -110px; left: -80px; background: rgba(254, 240, 138, 0.62); animation: qtLiquidFlow1 8.5s ease-in-out infinite alternate; }
-    .water-blob.b2 { width: 420px; height: 360px; top: 120px; right: -120px; background: rgba(253, 224, 71, 0.28); animation: qtLiquidFlow2 9.5s ease-in-out infinite alternate; }
-    .water-blob.b3 { width: 460px; height: 300px; bottom: -80px; left: -60px; background: rgba(254, 249, 195, 0.68); animation: qtLiquidFlow3 10.5s ease-in-out infinite alternate; }
+    .water-blob { position: absolute; border-radius: 50%; will-change: transform; pointer-events: none; }
+    .water-blob.b1 { width: 520px; height: 460px; top: -130px; left: -110px; background: radial-gradient(circle, rgba(254,240,138,0.68) 0%, rgba(254,240,138,0.18) 52%, rgba(255,255,255,0) 76%); animation: qtLiquidFlow1 8.5s ease-in-out infinite alternate; }
+    .water-blob.b2 { width: 500px; height: 440px; top: 110px; right: -150px; background: radial-gradient(circle, rgba(253,224,71,0.34) 0%, rgba(253,224,71,0.10) 50%, rgba(255,255,255,0) 76%); animation: qtLiquidFlow2 9.5s ease-in-out infinite alternate; }
+    .water-blob.b3 { width: 540px; height: 380px; bottom: -110px; left: -90px; background: radial-gradient(circle, rgba(254,249,195,0.72) 0%, rgba(254,249,195,0.22) 52%, rgba(255,255,255,0) 76%); animation: qtLiquidFlow3 10.5s ease-in-out infinite alternate; }
     .water-sheen {
       position: absolute; inset: 0;
       background: linear-gradient(125deg, rgba(255,255,255,0) 28%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0) 72%);
@@ -2947,7 +2943,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.5</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.7</p>
       </div>
     </aside>
   </div>
@@ -3719,7 +3715,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.5';
+      const QT_APP_VERSION = '1.6.7';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -4400,16 +4396,8 @@ body.qt-support-lock {
       function _triggerPageFade(el) {
         if (!el) return;
         el.classList.remove('qt-page-fade-in');
-        void el.offsetWidth;
         requestAnimationFrame(() => {
           el.classList.add('qt-page-fade-in');
-          const kids = el.querySelectorAll(':scope > div, :scope > section, :scope > main > *');
-          kids.forEach((k, i) => {
-            if (i > 12 || k.id === 'bottom-nav') return;
-            k.style.animation = 'none';
-            void k.offsetWidth;
-            k.style.animation = `qtGlobalPageFade 0.42s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(i * 35, 240)}ms backwards`;
-          });
         });
       }
       function setPortal(p) {
