@@ -944,6 +944,11 @@
     #bottom-nav {
       isolation: auto;
     }
+    #bottom-nav.qt-kb-behind {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
     #bottom-nav.qt-kb-hide {
       transform: translate3d(0, 140%, 0) !important;
       opacity: 0 !important;
@@ -2891,7 +2896,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.3</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.4</p>
       </div>
     </aside>
   </div>
@@ -3627,7 +3632,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.3';
+      const QT_APP_VERSION = '1.6.4';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -4260,6 +4265,7 @@ body.qt-support-lock {
         const show = (ui.portal === 'student') && MAIN_NAV_VIEWS.includes(ui.view) && !profEditOpen && !modalOpen;
         nav.classList.toggle('hidden', !show);
         nav.classList.remove('qt-kb-hide');
+        nav.classList.toggle('qt-kb-behind', Boolean(window._qtKbOpen));
       }
       if (!window._qtNavKbBound) {
         window._qtNavKbBound = true;
@@ -4269,12 +4275,13 @@ body.qt-support-lock {
           const _onVvResize = () => {
             const h = window.visualViewport.height;
             if (h > _baseH) _baseH = h;
-            const kbLikelyOpen = (_baseH - h) > 120;
+            const kbLikelyOpen = (_baseH - h) > 110;
             if (window._qtKbOpen !== kbLikelyOpen) {
               window._qtKbOpen = kbLikelyOpen;
               syncBottomNav();
             }
           };
+          window.visualViewport.addEventListener('scroll', _onVvResize, { passive: true });
           window.visualViewport.addEventListener('resize', _onVvResize, { passive: true });
         }
         if (!window._qtSearchScrollBlurBound) {
