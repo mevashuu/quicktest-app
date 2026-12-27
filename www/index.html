@@ -202,14 +202,14 @@
     .pal-ans-review { background: linear-gradient(135deg, #8b5cf6 52%, #22c55e 52%); color: #fff; }
 
     .bnav-dock {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(10px) saturate(180%);
-      -webkit-backdrop-filter: blur(10px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 12px 34px rgba(17, 24, 39, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 34px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
     html.dark .bnav-dock {
-      background: rgba(15, 23, 42, 0.76);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.12);
       box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
@@ -2893,7 +2893,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.1</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.2</p>
       </div>
     </aside>
   </div>
@@ -3629,7 +3629,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.1';
+      const QT_APP_VERSION = '1.6.2';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -4261,7 +4261,7 @@ body.qt-support-lock {
         });
         const show = (ui.portal === 'student') && MAIN_NAV_VIEWS.includes(ui.view) && !profEditOpen && !modalOpen;
         nav.classList.toggle('hidden', !show);
-        nav.classList.toggle('qt-kb-hide', Boolean(_qtInputFocused || window._qtKbOpen));
+        nav.classList.remove('qt-kb-hide');
       }
       if (!window._qtNavKbBound) {
         window._qtNavKbBound = true;
@@ -4301,7 +4301,7 @@ body.qt-support-lock {
         document.addEventListener('focusin', (e) => {
           const t = e.target;
           if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
-            if (t.type === 'checkbox' || t.type === 'radio' || t.type === 'file') return;
+            if (t.type === 'checkbox' || t.type === 'radio' || t.type === 'file' || t.id === 'home-search-input') return;
             clearTimeout(_blurT);
             _qtInputFocused = true;
             syncBottomNav();
@@ -4311,7 +4311,7 @@ body.qt-support-lock {
           clearTimeout(_blurT);
           _blurT = setTimeout(() => {
             const ae = document.activeElement;
-            const stillTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable) && ae.type !== 'checkbox' && ae.type !== 'radio' && ae.type !== 'file';
+            const stillTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable) && ae.type !== 'checkbox' && ae.type !== 'radio' && ae.type !== 'file' && ae.id !== 'home-search-input';
             _qtInputFocused = Boolean(stillTyping);
             syncBottomNav();
           }, 120);
