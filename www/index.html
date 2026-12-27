@@ -202,11 +202,11 @@
     .pal-ans-review { background: linear-gradient(135deg, #8b5cf6 52%, #22c55e 52%); color: #fff; }
 
     .bnav-dock {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.92);
-      box-shadow: 0 12px 34px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 34px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.98);
     }
     html.dark .bnav-dock {
       background: rgba(15, 23, 42, 0.88);
@@ -942,9 +942,7 @@
   
     /* === QuickTest v1.6.0 Silky 60fps + Bulletproof Keyboard Nav === */
     #bottom-nav {
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
-      transform: translate3d(0, 0, 0);
-      will-change: transform, opacity;
+      isolation: auto;
     }
     #bottom-nav.qt-kb-hide {
       transform: translate3d(0, 140%, 0) !important;
@@ -2893,7 +2891,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.2</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.3</p>
       </div>
     </aside>
   </div>
@@ -3629,7 +3627,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.2';
+      const QT_APP_VERSION = '1.6.3';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
