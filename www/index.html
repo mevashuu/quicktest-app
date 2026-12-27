@@ -967,7 +967,12 @@
       -webkit-overflow-scrolling: touch;
     }
     .qt-card, .vx-card {
-      contain: layout style;
+      position: relative;
+    }
+    .qt-dd-host-open {
+      z-index: 70 !important;
+      position: relative !important;
+      overflow: visible !important;
     }
     /* === QuickTest v1.5.3 Boot & Smoothness === */
     html.qt-booting #student-portal,
@@ -1107,7 +1112,7 @@
       left: 0;
       right: 0;
       top: calc(100% + 5px);
-      z-index: 90;
+      z-index: 200;
       max-height: 230px;
       overflow-y: auto;
       border-radius: 14px;
@@ -2896,7 +2901,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.4</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.5</p>
       </div>
     </aside>
   </div>
@@ -3632,7 +3637,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.4';
+      const QT_APP_VERSION = '1.6.5';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -12043,6 +12048,9 @@ body.qt-support-lock {
       const CHECK_SVG = '<svg class="qt-dd-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
       function closeAllDropdowns(exceptWrap) {
+        document.querySelectorAll('.qt-dd-host-open').forEach((h) => {
+          if (!exceptWrap || !h.contains(exceptWrap)) h.classList.remove('qt-dd-host-open');
+        });
         document.querySelectorAll('.qt-dd-wrap.is-open').forEach((w) => {
           if (w !== exceptWrap) {
             w.classList.remove('is-open');
@@ -12122,10 +12130,14 @@ body.qt-support-lock {
             wrap.classList.add('is-open');
             btn.classList.add('is-open');
             btn.setAttribute('aria-expanded', 'true');
+            const hostCard = wrap.closest('.vx-card, .qt-card');
+            if (hostCard) hostCard.classList.add('qt-dd-host-open');
           } else {
             wrap.classList.remove('is-open');
             btn.classList.remove('is-open');
             btn.setAttribute('aria-expanded', 'false');
+            const hostCard = wrap.closest('.vx-card, .qt-card');
+            if (hostCard) hostCard.classList.remove('qt-dd-host-open');
           }
         });
 
