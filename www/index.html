@@ -1167,7 +1167,16 @@
       color: #7c3aed;
     }
     html.dark .qt-dd-check { color: #c4b5fd; }
-  </style>
+  
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style id="qt-onboarding-styles">
@@ -2943,7 +2952,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.7</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.8</p>
       </div>
     </aside>
   </div>
@@ -3596,6 +3605,35 @@ body.qt-support-lock {
         el.classList.add('qt-page-enter');
       }
 
+      
+      // Flexible filename classification parser for Single Combined PDF Import
+      window.qtParsePdfFilename = function(rawName) {
+        const clean = String(rawName || '').replace(/\.pdf$/i, '').replace(/[-_.]+/g, ' ').trim();
+        const up = clean.toUpperCase();
+        const out = { exam_category: '', board: '', class_level: '', stream: '', subject: '', post: '', set_code: '', free_or_paid: '' };
+        if (/BIHAR\s*BOARD|BSEB/.test(up)) { out.board = 'Bihar Board'; out.exam_category = 'Board Exam'; }
+        else if (/CBSE/.test(up)) { out.board = 'CBSE'; out.exam_category = 'Board Exam'; }
+        else if (/BPSC\s*TRE/.test(up)) { out.board = 'BPSC'; out.exam_category = 'BPSC TRE'; }
+        else if (/RAILWAY|NTPC|GROUP\s*D|RRB/.test(up)) { out.board = 'RRB'; out.exam_category = 'Railway'; }
+        else if (/DAROGA|SI\b/.test(up)) { out.board = 'BPSSC'; out.exam_category = 'Bihar Daroga'; }
+        else if (/POLICE/.test(up)) { out.board = 'CSBC'; out.exam_category = 'Bihar Police'; }
+        const cm = up.match(/CLASS\s*(\d{1,2})|\b(9|10|11|12)(?:TH)?\b/);
+        if (cm) out.class_level = 'Class ' + (cm[1] || cm[2]);
+        if (/SCIENCE|\bSCI\b/.test(up)) out.stream = 'Science';
+        else if (/COMMERCE|\bCOM\b/.test(up)) out.stream = 'Commerce';
+        else if (/\bARTS\b/.test(up)) out.stream = 'Arts';
+        if (/\bPGT\b/.test(up)) out.post = 'PGT';
+        else if (/\bTGT\b/.test(up)) out.post = 'TGT';
+        else if (/\bPRT\b/.test(up)) out.post = 'PRT';
+        const subMap = [['MATHS', 'Mathematics'], ['MATH', 'Mathematics'], ['SCIENCE', 'Science'], ['PHYSICS', 'Physics'], ['CHEMISTRY', 'Chemistry'], ['BIOLOGY', 'Biology'], ['HINDI', 'Hindi'], ['ENGLISH', 'English'], ['HISTORY', 'History'], ['GEOGRAPHY', 'Geography'], ['POLITY', 'Polity'], ['ECONOMICS', 'Economics'], ['GK', 'General Knowledge'], ['GS', 'General Studies'], ['REASONING', 'Reasoning'], ['SOCIAL', 'Social Science']];
+        for (const [k, v] of subMap) { if (new RegExp('\\b' + k + '\\b').test(up)) { out.subject = v; break; } }
+        const sm = up.match(/SET\s*0*(\d+)/);
+        if (sm) out.set_code = 'Set ' + String(sm[1]).padStart(2, '0');
+        if (/\bFREE\b|DEMO/.test(up)) out.free_or_paid = 'Free';
+        else if (/\bPAID\b|PREMIUM/.test(up)) out.free_or_paid = 'Paid';
+        return out;
+      };
+
       function ensureProfileAndNotifs() {
         if (!db.profile) db.profile = { ...DEFAULT_PROFILE };
         if (typeof restoreProfileBackup === 'function') restoreProfileBackup();
@@ -3715,7 +3753,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.7';
+      const QT_APP_VERSION = '1.6.8';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -4553,7 +4591,8 @@ body.qt-support-lock {
         if (ui.portal === 'admin') {
           if (ui.adminView && ui.adminView !== 'dashboard') {
             ui._adminGoingBack = true;
-            ui.adminView = 'dashboard';
+            const prevMod = (Array.isArray(ui.adminHist) && ui.adminHist.length) ? ui.adminHist.pop() : 'dashboard';
+            ui.adminView = (prevMod && prevMod !== ui.adminView) ? prevMod : 'dashboard';
             renderAdmin();
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (fromSystem) qtPushNavGuard();
@@ -4584,9 +4623,25 @@ body.qt-support-lock {
             if (fromSystem) qtPushNavGuard();
             return true;
           }
+          if (ui.view === 'cbt') {
+            const cbtExitBtn = document.getElementById('cbt-exit');
+            if (cbtExitBtn) {
+              cbtExitBtn.click();
+              if (fromSystem) qtPushNavGuard();
+              return true;
+            }
+          }
+          if (Array.isArray(ui.studentHist) && ui.studentHist.length > 0) {
+            const prevView = ui.studentHist.pop();
+            if (prevView && prevView !== ui.view) {
+              goStudent(prevView, true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              if (fromSystem) qtPushNavGuard(true);
+              return true;
+            }
+          }
           const parentView = qtGetLogicalParentView(ui.view);
           if (parentView) {
-            ui.studentHist = [];
             goStudent(parentView, true);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (fromSystem) qtPushNavGuard(true);
@@ -8461,7 +8516,7 @@ body.qt-support-lock {
                   </div>
 
                   <div class="p-3 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-800/60 space-y-1.5">
-                    <p class="font-extrabold">2. Upload Answer Key PDF (Optional)</p>
+                    <p class="font-extrabold">2. Separate Answer Key PDF (Legacy Fallback — Not Required)</p><p class="text-[10px] qt-muted">Single Combined PDF above auto-detects questions, options, answers &amp; explanations.</p>
                     <input id="pdf-ak-input" type="file" accept="application/pdf,.pdf" class="vx-input text-[11px]" />
                     <div class="pt-1">
                       ${pi.answerKey ? `
