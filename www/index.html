@@ -2952,7 +2952,7 @@ body.qt-support-lock {
 
       <!-- Footer: App Version only -->
       <div class="py-2.5 px-3 border-t border-amber-100 dark:border-slate-800 bg-amber-50/40 dark:bg-slate-900">
-        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.8</p>
+        <p id="app-version-label" class="text-[10px] text-center qt-muted font-semibold">App Version 1.6.9</p>
       </div>
     </aside>
   </div>
@@ -3610,27 +3610,42 @@ body.qt-support-lock {
       window.qtParsePdfFilename = function(rawName) {
         const clean = String(rawName || '').replace(/\.pdf$/i, '').replace(/[-_.]+/g, ' ').trim();
         const up = clean.toUpperCase();
-        const out = { exam_category: '', board: '', class_level: '', stream: '', subject: '', post: '', set_code: '', free_or_paid: '' };
-        if (/BIHAR\s*BOARD|BSEB/.test(up)) { out.board = 'Bihar Board'; out.exam_category = 'Board Exam'; }
-        else if (/CBSE/.test(up)) { out.board = 'CBSE'; out.exam_category = 'Board Exam'; }
-        else if (/BPSC\s*TRE/.test(up)) { out.board = 'BPSC'; out.exam_category = 'BPSC TRE'; }
-        else if (/RAILWAY|NTPC|GROUP\s*D|RRB/.test(up)) { out.board = 'RRB'; out.exam_category = 'Railway'; }
-        else if (/DAROGA|SI\b/.test(up)) { out.board = 'BPSSC'; out.exam_category = 'Bihar Daroga'; }
-        else if (/POLICE/.test(up)) { out.board = 'CSBC'; out.exam_category = 'Bihar Police'; }
-        const cm = up.match(/CLASS\s*(\d{1,2})|\b(9|10|11|12)(?:TH)?\b/);
-        if (cm) out.class_level = 'Class ' + (cm[1] || cm[2]);
-        if (/SCIENCE|\bSCI\b/.test(up)) out.stream = 'Science';
-        else if (/COMMERCE|\bCOM\b/.test(up)) out.stream = 'Commerce';
+        const out = { examCategory: '', classLevel: '', stream: '', subject: '', setCode: '', accessType: '' };
+        // Flexible Board / Exam detection: BB10, BB12, BSEB, Bihar Board, CBSE10, BPSC TRE, etc.
+        if (/\bBB\s*(9|10|11|12)?\b|BIHAR\s*BOARD|BSEB/.test(up)) {
+          out.examCategory = 'Bihar Board';
+          const bbNum = up.match(/\bBB\s*(9|10|11|12)\b/);
+          if (bbNum) out.classLevel = 'Class ' + bbNum[1];
+        } else if (/\bCBSE\s*(9|10|11|12)?\b/.test(up)) {
+          out.examCategory = 'CBSE Board';
+          const cbNum = up.match(/\bCBSE\s*(9|10|11|12)\b/);
+          if (cbNum) out.classLevel = 'Class ' + cbNum[1];
+        } else if (/BPSC\s*TRE/.test(up)) {
+          out.examCategory = 'BPSC TRE';
+        } else if (/RAILWAY|NTPC|GROUP\s*D|RRB/.test(up)) {
+          out.examCategory = 'Railway';
+        } else if (/DAROGA|\bSI\b/.test(up)) {
+          out.examCategory = 'Bihar Daroga';
+        } else if (/POLICE/.test(up)) {
+          out.examCategory = 'Bihar Police';
+        }
+        if (!out.classLevel) {
+          const cm = up.match(/CLASS\s*(\d{1,2})|\b(9|10|11|12)(?:TH)?\b/);
+          if (cm) out.classLevel = 'Class ' + (cm[1] || cm[2]);
+        }
+        if (/\bSCIENCE\b|\bSCI\b/.test(up)) out.stream = 'Science';
+        else if (/\bCOMMERCE\b|\bCOM\b/.test(up)) out.stream = 'Commerce';
         else if (/\bARTS\b/.test(up)) out.stream = 'Arts';
-        if (/\bPGT\b/.test(up)) out.post = 'PGT';
-        else if (/\bTGT\b/.test(up)) out.post = 'TGT';
-        else if (/\bPRT\b/.test(up)) out.post = 'PRT';
         const subMap = [['MATHS', 'Mathematics'], ['MATH', 'Mathematics'], ['SCIENCE', 'Science'], ['PHYSICS', 'Physics'], ['CHEMISTRY', 'Chemistry'], ['BIOLOGY', 'Biology'], ['HINDI', 'Hindi'], ['ENGLISH', 'English'], ['HISTORY', 'History'], ['GEOGRAPHY', 'Geography'], ['POLITY', 'Polity'], ['ECONOMICS', 'Economics'], ['GK', 'General Knowledge'], ['GS', 'General Studies'], ['REASONING', 'Reasoning'], ['SOCIAL', 'Social Science']];
         for (const [k, v] of subMap) { if (new RegExp('\\b' + k + '\\b').test(up)) { out.subject = v; break; } }
-        const sm = up.match(/SET\s*0*(\d+)/);
-        if (sm) out.set_code = 'Set ' + String(sm[1]).padStart(2, '0');
-        if (/\bFREE\b|DEMO/.test(up)) out.free_or_paid = 'Free';
-        else if (/\bPAID\b|PREMIUM/.test(up)) out.free_or_paid = 'Paid';
+        // Independent Set Number detection (Set 1..10+)
+        const sm = up.match(/\bSET\s*0*(\d{1,2})\b/);
+        if (sm) out.setCode = 'Set ' + parseInt(sm[1], 10);
+        // Independent Access Type detection (Free Demo vs Paid; never guessed when ambiguous)
+        const hasFree = /\bFREE\s*DEMO\b|\bFREE\b|\bDEMO\b/.test(up);
+        const hasPaid = /\bPAID\b|\bPREMIUM\b/.test(up);
+        if (hasFree && !hasPaid) out.accessType = 'Free Demo';
+        else if (hasPaid && !hasFree) out.accessType = 'Paid';
         return out;
       };
 
@@ -3753,7 +3768,7 @@ body.qt-support-lock {
 
       // Development mode flag: set to false when app is finished to re-enable Login / Register page
       const DEV_BYPASS_LOGIN = false;
-      const QT_APP_VERSION = '1.6.8';
+      const QT_APP_VERSION = '1.6.9';
       try {
         const _vl = document.getElementById('app-version-label');
         if (_vl) _vl.textContent = 'App Version ' + QT_APP_VERSION;
@@ -8392,6 +8407,7 @@ body.qt-support-lock {
                 stream: 'General',
                 subject: '',
                 section: 'Section A',
+                accessType: 'Needs Review',
                 setCode: 'Set 1',
                 chapter: '',
                 language: 'Bilingual',
@@ -8584,9 +8600,24 @@ body.qt-support-lock {
                     <datalist id="pc-sec-list"><option value="Section A"><option value="Section B"><option value="Section C"><option value="Section D"></datalist>
                   </div>
                   <div>
-                    <label class="block font-bold qt-muted mb-0.5">Set ${confBadge('set_code')}</label>
-                    <input id="pc-set" list="pc-set-list" class="vx-input" value="${esc(pi.cls.setCode)}" placeholder="Set 1" />
-                    <datalist id="pc-set-list"><option value="Set 1"><option value="Set 2"><option value="Set 3"><option value="Set 4"></datalist>
+                    <label class="block font-bold qt-muted mb-0.5">Access Type ${(!pi.cls.accessType || pi.cls.accessType === 'Needs Review') ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold">Needs Review</span>' : '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-extrabold">Detected</span>'}</label>
+                    <select id="pc-access" class="vx-input">
+                      <option value="Needs Review" ${(!pi.cls.accessType || pi.cls.accessType === 'Needs Review') ? 'selected' : ''}>Needs Review — Select</option>
+                      <option value="Free Demo" ${pi.cls.accessType === 'Free Demo' ? 'selected' : ''}>Free Demo</option>
+                      <option value="Paid" ${pi.cls.accessType === 'Paid' ? 'selected' : ''}>Paid</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold qt-muted mb-0.5">Set Number ${confBadge('set_code')}</label>
+                    <select id="pc-set" class="vx-input">
+                      ${(() => {
+                        const baseSets = ['Set 1','Set 2','Set 3','Set 4','Set 5','Set 6','Set 7','Set 8','Set 9','Set 10'];
+                        const extraSets = Array.isArray(pi.customSets) ? pi.customSets : [];
+                        const cur = pi.cls.setCode || 'Set 1';
+                        const allSets = Array.from(new Set([...baseSets, ...extraSets, cur]));
+                        return allSets.map(s => `<option value="${esc(s)}" ${s === cur ? 'selected' : ''}>${esc(s)}</option>`).join('') + '<option value="__custom__">+ Add Custom Set...</option>';
+                      })()}
+                    </select>
                   </div>
                   <div>
                     <label class="block font-bold qt-muted mb-0.5">Chapter / Topic ${confBadge('chapter')}</label>
@@ -8831,6 +8862,16 @@ body.qt-support-lock {
               }
               pi.errorMsg = '';
               pi.files.push({ name: f.name, size: f.size, fileObj: f, storagePath: null });
+              if (typeof window.qtParsePdfFilename === 'function') {
+                const _hint = window.qtParsePdfFilename(f.name);
+                pi.cls = pi.cls || {};
+                if (_hint.examCategory) pi.cls.examCategory = _hint.examCategory;
+                if (_hint.classLevel) pi.cls.classLevel = _hint.classLevel;
+                if (_hint.stream) pi.cls.stream = _hint.stream;
+                if (_hint.subject) pi.cls.subject = _hint.subject;
+                if (_hint.setCode) pi.cls.setCode = _hint.setCode;
+                pi.cls.accessType = _hint.accessType || 'Needs Review';
+              }
             }
             renderAdmin();
           });
@@ -8863,7 +8904,22 @@ body.qt-support-lock {
           bindCls('pc-stream', 'stream', true);
           bindCls('pc-subj', 'subject', false);
           bindCls('pc-sec', 'section', false);
-          bindCls('pc-set', 'setCode', false);
+          bindCls('pc-access', 'accessType', true);
+          const _pcSetEl = document.getElementById('pc-set');
+          if (_pcSetEl) _pcSetEl.addEventListener('change', (e) => {
+            if (e.target.value === '__custom__') {
+              const name = window.prompt('Enter new Set Name (e.g. Set 11):', 'Set 11');
+              if (name && name.trim()) {
+                const cleanSet = name.trim();
+                pi.customSets = Array.isArray(pi.customSets) ? pi.customSets : [];
+                if (!pi.customSets.includes(cleanSet)) pi.customSets.push(cleanSet);
+                pi.cls.setCode = cleanSet;
+              }
+              renderAdmin();
+              return;
+            }
+            pi.cls.setCode = e.target.value;
+          });
           bindCls('pc-chap', 'chapter', false);
           bindCls('pc-lang', 'language', false);
           bindCls('pc-diff', 'difficulty', false);
@@ -9281,13 +9337,98 @@ body.qt-support-lock {
         else if (activeMod.id === 'students') {
           if (!Array.isArray(ad.students)) ad.students = [];
           if (typeof ui.stuSearch !== 'string') ui.stuSearch = '';
-          const merged = [
-            ...(db.profile && db.profile.studentId ? [{ id: db.profile.studentId, name: db.profile.name || 'Student', email: db.profile.email || '', mobile: db.profile.mobile || '', cls: db.profile.chosenClass || '', status: 'Active', primary: true }] : []),
-            ...ad.students
-          ];
+          if (!Array.isArray(ui.cloudStudents)) ui.cloudStudents = null;
+          if (!ui.stuSyncErr) ui.stuSyncErr = '';
+
+          if (!ui._stuSyncStarted && !ui._stuSyncBusy) {
+            ui._stuSyncStarted = true;
+            ui._stuSyncBusy = true;
+            ui.stuSyncErr = '';
+            (async () => {
+              try {
+                let token = '';
+                if (typeof sb !== 'undefined' && sb && sb.auth) {
+                  const sess = await sb.auth.getSession();
+                  token = (sess && sess.data && sess.data.session && sess.data.session.access_token) ? sess.data.session.access_token : '';
+                }
+                if (!token) {
+                  ui.stuSyncErr = 'Admin Supabase session required to load all registered students.';
+                  return;
+                }
+                const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-list-students`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({})
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                  ui.stuSyncErr = data.message || 'Deploy admin-list-students Edge Function & migration 011 to sync all registered students.';
+                } else {
+                  ui.cloudStudents = Array.isArray(data.students) ? data.students : [];
+                  ui.stuLastSyncAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                  ui.stuReconciled = Number(data.reconciled_count || 0);
+                }
+              } catch (_) {
+                ui.stuSyncErr = 'Could not reach Supabase student sync service.';
+              } finally {
+                ui._stuSyncBusy = false;
+                if (ui.portal === 'admin' && ui.adminView === 'students') renderAdmin();
+              }
+            })();
+          }
+
+          const seenKeys = new Set();
+          const merged = [];
+          const pushUnique = (rec) => {
+            const key = String(rec.uid || rec.email || rec.id || '').trim().toLowerCase();
+            if (!key || seenKeys.has(key)) return;
+            seenKeys.add(key);
+            merged.push(rec);
+          };
+          if (Array.isArray(ui.cloudStudents)) {
+            ui.cloudStudents.forEach((s) => pushUnique({
+              uid: s.uid,
+              id: s.id,
+              name: s.name || 'Student',
+              email: s.email || '',
+              mobile: s.mobile || '',
+              cls: s.cls || 'General',
+              status: s.status || 'Active',
+              createdAt: s.created_at || '',
+              lastLoginAt: s.last_login_at || '',
+              attempts: Number(s.attempts || 0),
+              orders: Number(s.orders || 0),
+              verifiedAuth: true,
+              manual: false,
+            }));
+          }
+          if (db.profile && db.profile.studentId) {
+            pushUnique({
+              id: db.profile.studentId,
+              name: db.profile.name || 'Student',
+              email: db.profile.email || '',
+              mobile: db.profile.mobile || '',
+              cls: db.profile.chosenClass || '',
+              status: 'Active',
+              attempts: db.attempts.length,
+              orders: db.payments.length,
+              primary: true,
+              verifiedAuth: Array.isArray(ui.cloudStudents) ? false : true,
+              manual: false,
+            });
+          }
+          ad.students.forEach((s) => pushUnique({ ...s, attempts: 0, orders: 0, verifiedAuth: false, manual: true }));
+
           const sq = ui.stuSearch.trim().toLowerCase();
           const list = merged.filter((s) => !sq || [s.id, s.name, s.email, s.mobile, s.cls].some((v) => String(v || '').toLowerCase().includes(sq)));
           body.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+              <div class="font-bold text-slate-700 dark:text-slate-200">
+                ${ui._stuSyncBusy ? 'Syncing registered students from Supabase Auth...' : (Array.isArray(ui.cloudStudents) ? `✅ Showing <b>${merged.filter(x => x.verifiedAuth).length}</b> registered student(s)${ui.stuLastSyncAt ? ` &middot; Synced ${esc(ui.stuLastSyncAt)}` : ''}${ui.stuReconciled > 0 ? ` &middot; ${ui.stuReconciled} reconciled` : ''}` : `Showing local snapshot (${merged.length})`)}
+              </div>
+              <button type="button" id="stu-refresh-btn" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-extrabold hover:bg-amber-200">Refresh Live</button>
+            </div>
+            ${ui.stuSyncErr ? `<div class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] font-bold text-amber-800 dark:text-amber-200">${esc(ui.stuSyncErr)}</div>` : ''}
             <div class="flex flex-wrap gap-2">
               <input id="stu-search" type="search" value="${esc(ui.stuSearch)}" placeholder="Search student by name, ID, email, or phone..." class="vx-input flex-1" />
               <button type="button" id="stu-csv-btn" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Export CSV</button>
@@ -9299,21 +9440,23 @@ body.qt-support-lock {
               <button type="submit" class="vx-btn-primary">Add Student</button>
             </form>
             <div class="vx-card p-4 space-y-2 text-xs">
-              ${list.map((s, idx) => `
+              ${list.map((s) => `
                 <div class="p-3 rounded-xl border border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p class="font-extrabold">${esc(s.name)} <span class="qt-muted font-bold">(${esc(s.id)})</span></p>
-                    <p class="qt-muted">${esc(s.email || s.mobile || 'No contact')} &middot; ${esc(s.cls || 'General')} &middot; Attempts: ${s.primary ? db.attempts.length : 0} &middot; Orders: ${s.primary ? db.payments.length : 0}</p>
+                    <p class="font-extrabold">${esc(s.name)} <span class="qt-muted font-bold">(${esc(s.id)})</span> ${s.manual ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold">Manual Entry</span>' : (s.verifiedAuth ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-bold">Verified Auth</span>' : '')}</p>
+                    <p class="qt-muted">${esc(s.email || s.mobile || 'No contact')}${s.email && s.mobile ? ' &middot; ' + esc(s.mobile) : ''} &middot; ${esc(s.cls || 'General')} &middot; Attempts: ${Number(s.attempts || 0)} &middot; Orders: ${Number(s.orders || 0)}${s.createdAt ? ' &middot; Joined: ' + esc(String(s.createdAt).slice(0, 10)) : ''}${s.lastLoginAt ? ' &middot; Last login: ' + esc(String(s.lastLoginAt).slice(0, 10)) : ''}</p>
                   </div>
                   <div class="flex items-center gap-2">
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${s.status === 'Suspended' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${esc(s.status || 'Active')}</span>
-                    ${!s.primary ? `<button type="button" data-stu-tg="${esc(s.id)}" class="text-amber-600 font-extrabold text-[10px]">${s.status === 'Suspended' ? 'Activate' : 'Suspend'}</button>` : ''}
+                    ${(!s.primary && s.manual) ? `<button type="button" data-stu-tg="${esc(s.id)}" class="text-amber-600 font-extrabold text-[10px]">${s.status === 'Suspended' ? 'Activate' : 'Suspend'}</button>` : ''}
                   </div>
                 </div>
               `).join('') || '<p class="qt-muted">No matching students found.</p>'}
             </div>
           `;
-          document.getElementById('stu-search').addEventListener('input', (e) => { ui.stuSearch = e.target.value; renderAdmin(); });
+          const _stuRef = document.getElementById('stu-refresh-btn');
+          if (_stuRef) _stuRef.addEventListener('click', () => { ui._stuSyncStarted = false; ui.stuSyncErr = ''; renderAdmin(); });
+                    document.getElementById('stu-search').addEventListener('input', (e) => { ui.stuSearch = e.target.value; renderAdmin(); });
           document.getElementById('adm-stu-add').addEventListener('submit', (e) => {
             e.preventDefault();
             ad.students.push({ id: 'QT' + Math.floor(100000 + Math.random() * 899999), name: document.getElementById('st-add-name').value.trim(), email: document.getElementById('st-add-email').value.trim(), cls: document.getElementById('st-add-cls').value.trim(), status: 'Active' });
